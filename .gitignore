@@ -1,0 +1,16 @@
+# Source documents are under NDA: keep local, never push
+references/*
+!references/README.md
+
+# Model weights, large artifacts, envs
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.onnx
+*.npz
+models/
+.venv/
+__pycache__/
+node_modules/
+.DS_Store
