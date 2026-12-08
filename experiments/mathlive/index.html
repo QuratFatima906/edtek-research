@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MathLive probe</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#111; --muted:#666; --card:#f4f4f5; --bad:#b91c1c; --warn:#a16207; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --fg:#eee; --muted:#999; --card:#1d1d20; --bad:#f87171; --warn:#facc15; } }
+  body { margin:0; padding:16px; font:16px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); max-width:640px; }
+  h1 { font-size:1.1rem; } p.hint { color:var(--muted); font-size:.9rem; }
+  math-field { width:100%; font-size:1.6rem; padding:8px; box-sizing:border-box; }
+  dl { display:grid; grid-template-columns:7.5rem 1fr; gap:6px 10px; background:var(--card); padding:12px; border-radius:8px; }
+  dt { color:var(--muted); } dd { margin:0; font-family:ui-monospace, monospace; font-size:.85rem; overflow-wrap:anywhere; }
+  .bad { color:var(--bad); } .warn { color:var(--warn); }
+  button { font-size:1rem; padding:8px 14px; margin:8px 0; }
+</style>
+</head>
+<body>
+<h1>MathLive → MathJSON → SymPy</h1>
+<p class="hint">Type or use the on-screen keyboard (⌨ icon / tap on a phone). Try: <code>1/2+1/3</code>, <code>1 1/2</code>, <code>3x+5=20</code>, <code>0.1+0.2</code>, <code>12:18</code>.</p>
+<math-field id="mf" math-virtual-keyboard-policy="auto"></math-field>
+<button id="go">Solve with SymPy</button>
+<dl>
+  <dt>LaTeX</dt><dd id="latex"></dd>
+  <dt>ASCII-math</dt><dd id="ascii"></dd>
+  <dt>MathJSON raw</dt><dd id="raw"></dd>
+  <dt>MathJSON canon.</dt><dd id="canon"></dd>
+  <dt>SymPy</dt><dd id="sympy"></dd>
+  <dt>Notes</dt><dd id="notes"></dd>
+</dl>
+<script type="module">
+  import { ComputeEngine } from './node_modules/@cortex-js/compute-engine/dist/esm-min/compute-engine.js';
+  import './node_modules/mathlive/mathlive.min.mjs';
+  // Fonts load from mathlive's own ./fonts (relative to its module), so no CDN is needed.
+  MathfieldElement.soundsDirectory = null;
+
+  const ce = new ComputeEngine();
+  const $ = (id) => document.getElementById(id);
+  const mf = $('mf');
+
+  function update() {
+    const latex = mf.getValue('latex');
+    $('latex').textContent = latex;
+    $('ascii').textContent = mf.getValue('ascii-math');
+    $('raw').textContent = JSON.stringify(ce.parse(latex, { form: 'raw' }).json);
+    $('canon').textContent = JSON.stringify(ce.parse(latex).json);
+  }
+  mf.addEventListener('input', update);
+
+  $('go').addEventListener('click', async () => {
+    const mathjson = ce.parse(mf.getValue('latex'), { form: 'raw' }).json;
+    const res = await fetch('/solve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mathjson }) });
+    const out = await res.json();
+    $('sympy').className = out.error ? 'bad' : '';
+    $('sympy').textContent = out.error ?? `${out.result}${out.mixed ? `   (= ${out.mixed})` : ''}`;
+    $('notes').className = out.notes?.length ? 'warn' : '';
+    $('notes').textContent = (out.notes ?? []).join('; ');
+  });
+  window.__probe = { mf, ce, update };
+</script>
+</body>
+</html>

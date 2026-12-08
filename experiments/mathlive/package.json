@@ -1,0 +1,10 @@
+{
+  "name": "edtek-mathlive-probe",
+  "private": true,
+  "type": "module",
+  "description": "Disposable discovery experiment. Not a product dependency.",
+  "dependencies": {
+    "mathlive": "0.111.4",
+    "@cortex-js/compute-engine": "0.214.0"
+  }
+}
