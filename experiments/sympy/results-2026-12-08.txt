@@ -1,0 +1,51 @@
+sympy 1.14.0 | python 3.12.11 | arm64 | import 0.28s
+
+== H1 exact fractions ==
+1/2 + 1/3                                        -> 5/6
+3/4 * 2/9                                        -> 1/6
+(2/3) / (4/5)                                    -> 5/6
+python float 0.1 + 0.2                           -> 0.30000000000000004
+sympify('1/10 + 2/10')                           -> 3/10
+sympify('0.1 + 0.2') (float creeps in)           -> 0.300000000000000
+sympify('0.1 + 0.2', rational=True)              -> 3/10
+
+== H2 auto-simplification hides the child's form ==
+Rational(2, 4) stored as                         -> 1/2
+sympify('2/4', evaluate=False)                   -> 2/4
+  ... equal in value to 1/2?                     -> True
+  ... structurally same as 1/2?                  -> False
+UnevaluatedExpr(2)/4 latex                       -> '\\frac{2}{4}'
+
+== H3 equations ==
+solve 3x + 5 = 20                                -> [5]
+solve x/4 = 3/8                                  -> [3/2]
+solve 2(x - 1) = x + 4                           -> [6]
+solve 0*x = 5 (no solution)                      -> []
+solve x = x (identity)                           -> []
+   note: solve() returns [] for both 'no solution' and 'every x'; solveset distinguishes:
+   solveset x = x                                -> Reals
+   solveset 0x = 5                               -> EmptySet
+
+== H4 school forms SymPy does not produce ==
+7/2 as mixed number (custom divmod)              -> '3 1/2'
+ratio 12:18 reduced (gcd)                        -> '2 : 3'
+17 / 5 with remainder (divmod)                   -> (3, 2)
+any public step-by-step API?                     -> False
+
+== H5 output for the client (MathLive interop) ==
+latex(5/6)                                       -> '\\frac{5}{6}'
+latex(Eq(3x+5, 20))                              -> '3 x + 5 = 20'
+str(5/6)                                         -> '5/6'
+
+== H6 parsing is NOT a safe or child-aware parser ==
+parse_expr('1 1/2', implicit mult)               -> 1/2
+parse_expr('1/2+1/3')                            -> 5/6
+parse_expr('1/(2+1)/3')                          -> 1/9
+parse_expr runs Python: '__import__("os").getpid()' -> 36648
+   -> never pass raw child input to sympify/parse_expr; build expressions from our own parser's AST.
+
+== H7 determinism and latency ==
+50 repeated solves identical                     -> True
+mean ms per (fraction add + linear solve)        -> 0.253
+
+ALL ASSERTIONS PASSED
