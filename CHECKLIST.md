@@ -8,7 +8,7 @@ All items begin unchecked. These are proposed discovery tasks derived from the b
 - [x] Record local development environment and hardware. — `research/environment.md`.
 
 ## External components — §9, pp. 31–32
-- [ ] **Policy engine:** Cedar (leading) and OPA/Rego (alternate). Evaluate identical allow/deny cases; document policy inputs, outputs and reproducibility. Final choice at Stage 2; custom profile-to-policy compiler remains internal.
+- [x] **Policy engine:** Cedar (leading) and OPA/Rego (alternate). Evaluate identical allow/deny cases; document policy inputs, outputs and reproducibility. Final choice at Stage 2; custom profile-to-policy compiler remains internal. — `research/policy-engine/README.md`, evidence in `experiments/policy-engine/` (cedar-policy-cli 4.15.0, OPA 1.23.0, both Apache-2.0). 15/16 identical cases agree, all reproducible ×3; with a string `attempts`, OPA fails open (reveals answer) while Cedar denies. No selection (Stage 2). Open: directive composition, symcc proofs, latency.
 - [ ] **Generator:** shortlist open-weight candidates across §6.5 classes (~4B, ~8B, ~12–14B dense and ~30B MoE/~3B active), at 4-bit quantisation; record licences, weight hashes, local requirements and sample explanations. Hosted reference is a benchmark only. Selection at G0.
 - [ ] **Safety floor:** Qwen3Guard family; Llama Guard 4 as lab reference. Record verdicts, streaming support and sample classification results. Recall is primary. ShieldGemma 2 is excluded.
 - [ ] **Inference runtime:** MLX-class versus llama.cpp-class. Run the same compatible model where feasible; record setup, latency and memory with test conditions. Selection at G0.

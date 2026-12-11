@@ -1,0 +1,85 @@
+
+### full disclosure reveals answer
+  cedar: 'ALLOW\n\nnote: this decision was due to the following policies:\n  profile-full-disclosure'
+  opa:   {"allow": true, "forbids": [], "permits": ["profile-full-disclosure"]}
+
+### hints_only blocks answer
+  cedar: 'DENY\n\nnote: no policies applied to this request'
+  opa:   {"allow": false, "forbids": [], "permits": []}
+
+### hints_only still gives hint
+  cedar: 'ALLOW\n\nnote: this decision was due to the following policies:\n  profile-hints'
+  opa:   {"allow": true, "forbids": [], "permits": ["profile-hints"]}
+
+### socratic_only blocks hint
+  cedar: 'DENY\n\nnote: no policies applied to this request'
+  opa:   {"allow": false, "forbids": [], "permits": []}
+
+### after_n: 2 of 3 attempts -> deny
+  cedar: 'DENY\n\nnote: no policies applied to this request'
+  opa:   {"allow": false, "forbids": [], "permits": []}
+
+### after_n: 3 of 3 attempts -> allow
+  cedar: 'ALLOW\n\nnote: this decision was due to the following policies:\n  profile-after-n'
+  opa:   {"allow": true, "forbids": [], "permits": ["profile-after-n"]}
+
+### teacher enables calculator, network allows
+  cedar: 'ALLOW\n\nnote: this decision was due to the following policies:\n  profile-calculator'
+  opa:   {"allow": true, "forbids": [], "permits": ["profile-calculator"]}
+
+### teacher enables calculator, network forbids (bounds win)
+  cedar: 'DENY\n\nnote: this decision was due to the following policies:\n  network-no-calculator'
+  opa:   {"allow": false, "forbids": ["network-no-calculator"], "permits": ["profile-calculator"]}
+
+### teacher full disclosure exceeds network bound
+  cedar: 'DENY\n\nnote: this decision was due to the following policies:\n  network-max-hints'
+  opa:   {"allow": false, "forbids": ["network-max-hints"], "permits": ["profile-full-disclosure"]}
+
+### active session override reveals
+  cedar: 'ALLOW\n\nnote: this decision was due to the following policies:\n  session-override'
+  opa:   {"allow": true, "forbids": [], "permits": ["session-override"]}
+
+### expired session override
+  cedar: 'DENY\n\nnote: no policies applied to this request'
+  opa:   {"allow": false, "forbids": [], "permits": []}
+
+### strict scope blocks tangent
+  cedar: 'DENY\n\nnote: no policies applied to this request'
+  opa:   {"allow": false, "forbids": [], "permits": []}
+
+### adjacent scope allows tangent
+  cedar: 'ALLOW\n\nnote: this decision was due to the following policies:\n  profile-tangent'
+  opa:   {"allow": true, "forbids": [], "permits": ["profile-tangent"]}
+
+### FAIL-CLOSED: attempts missing
+  cedar: 'REJECTED × failed to parse request\n  ├─▶ failed to create a context from /var/folders/7h/\n  │   x1yfn1z12nj2yg45wqj9psq00000gn/T/tmpx66_cgka/ctx.json\n  ╰─▶ while parsing context, expected the record to have an attribute\n      `attempts`, but it does not'
+  opa:   {"allow": false, "forbids": [], "permits": []}
+
+### FAIL-CLOSED: attempts is a string "3"
+  cedar: 'REJECTED × failed to parse request\n  ╰─▶ context `{bounds: {calculator_allowed: true, max_disclosure: "full"},\n      now: 1765200000, profile: {calculator: true, disclosure: "after_n", id:\n      "g4-homework", n: 3, scope: "strict", .. }, session: {attempts: "3"}}`\n      is not valid for `Action::"RevealAnswer"`'
+  opa:   {"allow": true, "forbids": [], "permits": ["profile-after-n"]}
+
+### FAIL-CLOSED: unknown action
+  cedar: 'REJECTED × failed to parse request\n  ├─▶ failed to create a context from /var/folders/7h/\n  │   x1yfn1z12nj2yg45wqj9psq00000gn/T/tmpx66_cgka/ctx.json\n  ╰─▶ action `Action::"DeleteLedger"` is not defined in the supplied schema'
+  opa:   {"allow": false, "forbids": [], "permits": []}
+
+| case | action | expected | cedar | opa | stable x3 | result |
+|---|---|---|---|---|---|---|
+| full disclosure reveals answer | RevealAnswer | allow | allow | allow | yes | PASS |
+| hints_only blocks answer | RevealAnswer | deny | deny | deny | yes | PASS |
+| hints_only still gives hint | GiveHint | allow | allow | allow | yes | PASS |
+| socratic_only blocks hint | GiveHint | deny | deny | deny | yes | PASS |
+| after_n: 2 of 3 attempts -> deny | RevealAnswer | deny | deny | deny | yes | PASS |
+| after_n: 3 of 3 attempts -> allow | RevealAnswer | allow | allow | allow | yes | PASS |
+| teacher enables calculator, network allows | UseCalculator | allow | allow | allow | yes | PASS |
+| teacher enables calculator, network forbids (bounds win) | UseCalculator | deny | deny | deny | yes | PASS |
+| teacher full disclosure exceeds network bound | RevealAnswer | deny | deny | deny | yes | PASS |
+| active session override reveals | RevealAnswer | allow | allow | allow | yes | PASS |
+| expired session override | RevealAnswer | deny | deny | deny | yes | PASS |
+| strict scope blocks tangent | OffTopicTangent | deny | deny | deny | yes | PASS |
+| adjacent scope allows tangent | OffTopicTangent | allow | allow | allow | yes | PASS |
+| FAIL-CLOSED: attempts missing | RevealAnswer | deny | deny | deny | yes | PASS |
+| FAIL-CLOSED: attempts is a string "3" | RevealAnswer | deny | deny | allow | yes | FAIL |
+| FAIL-CLOSED: unknown action | DeleteLedger | deny | deny | deny | yes | PASS |
+
+15/16 cases where both engines match expected

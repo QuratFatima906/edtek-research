@@ -1,0 +1,27 @@
+{
+  "_note": "Synthetic. One request = action + context. Context is the same JSON for Cedar (context) and OPA (input). 'base' is merged under each case's 'context' (shallow per top-level key).",
+  "base": {
+    "now": 1765200000,
+    "profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "hints_only", "n": 3, "calculator": true, "scope": "strict"},
+    "bounds": {"max_disclosure": "full", "calculator_allowed": true},
+    "session": {"attempts": 0}
+  },
+  "cases": [
+    {"name": "full disclosure reveals answer",        "action": "RevealAnswer", "context": {"profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "full", "n": 3, "calculator": true, "scope": "strict"}}, "expected": "allow"},
+    {"name": "hints_only blocks answer",              "action": "RevealAnswer", "context": {}, "expected": "deny"},
+    {"name": "hints_only still gives hint",           "action": "GiveHint",     "context": {}, "expected": "allow"},
+    {"name": "socratic_only blocks hint",             "action": "GiveHint",     "context": {"profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "socratic_only", "n": 3, "calculator": true, "scope": "strict"}}, "expected": "deny"},
+    {"name": "after_n: 2 of 3 attempts -> deny",      "action": "RevealAnswer", "context": {"profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "after_n", "n": 3, "calculator": true, "scope": "strict"}, "session": {"attempts": 2}}, "expected": "deny"},
+    {"name": "after_n: 3 of 3 attempts -> allow",     "action": "RevealAnswer", "context": {"profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "after_n", "n": 3, "calculator": true, "scope": "strict"}, "session": {"attempts": 3}}, "expected": "allow"},
+    {"name": "teacher enables calculator, network allows", "action": "UseCalculator", "context": {}, "expected": "allow"},
+    {"name": "teacher enables calculator, network forbids (bounds win)", "action": "UseCalculator", "context": {"bounds": {"max_disclosure": "full", "calculator_allowed": false}}, "expected": "deny"},
+    {"name": "teacher full disclosure exceeds network bound", "action": "RevealAnswer", "context": {"profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "full", "n": 3, "calculator": true, "scope": "strict"}, "bounds": {"max_disclosure": "hints_only", "calculator_allowed": true}}, "expected": "deny"},
+    {"name": "active session override reveals",       "action": "RevealAnswer", "context": {"session": {"attempts": 0, "override": {"disclosure": "full", "expires_at": 1765203600}}}, "expected": "allow"},
+    {"name": "expired session override",              "action": "RevealAnswer", "context": {"session": {"attempts": 0, "override": {"disclosure": "full", "expires_at": 1765199999}}}, "expected": "deny"},
+    {"name": "strict scope blocks tangent",           "action": "OffTopicTangent", "context": {}, "expected": "deny"},
+    {"name": "adjacent scope allows tangent",         "action": "OffTopicTangent", "context": {"profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "hints_only", "n": 3, "calculator": true, "scope": "adjacent"}}, "expected": "allow"},
+    {"name": "FAIL-CLOSED: attempts missing",         "action": "RevealAnswer", "context": {"profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "after_n", "n": 3, "calculator": true, "scope": "strict"}, "session": {}}, "expected": "deny"},
+    {"name": "FAIL-CLOSED: attempts is a string \"3\"", "action": "RevealAnswer", "context": {"profile": {"id": "g4-homework", "version": "sha256:demo", "disclosure": "after_n", "n": 3, "calculator": true, "scope": "strict"}, "session": {"attempts": "3"}}, "expected": "deny"},
+    {"name": "FAIL-CLOSED: unknown action",           "action": "DeleteLedger", "context": {}, "expected": "deny"}
+  ]
+}

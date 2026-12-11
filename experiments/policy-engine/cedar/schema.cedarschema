@@ -1,0 +1,16 @@
+// Types for the request context. Used by `cedar validate` (policies) and,
+// optionally, `--request-validation` at authorize time.
+entity Session;
+entity Concept;
+
+type Profile = {
+  id: String, version: String,
+  disclosure: String, n: Long, calculator: Bool, scope: String,
+};
+type Bounds = { max_disclosure: String, calculator_allowed: Bool };
+type Override = { disclosure: String, expires_at: Long };
+type SessionCtx = { attempts: Long, override?: Override };
+type Ctx = { now: Long, profile: Profile, bounds: Bounds, session: SessionCtx };
+
+action RevealAnswer, GiveHint, UseCalculator, OffTopicTangent
+  appliesTo { principal: Session, resource: Concept, context: Ctx };
